@@ -687,5 +687,80 @@
     "source_excerpt": "Kafka achieves high network throughput by utilizing kernel-level zero-copy features that bypass user space during data transfers.",
     "question": "How does Kafka leverage zero-copy optimization to maximize message delivery throughput?",
     "answer": "Kafka uses the `sendfile` system call, allowing the operating system to transfer data directly from the disk file cache to the network socket buffer without copying data bytes through user-space memory."
+  },
+  {
+    "id": 93,
+    "type": "fact",
+    "source_url": "https://www.postgresql.org/docs/current/wal-intro.html",
+    "source_excerpt": "Write-Ahead Logging (WAL) is a standard method for ensuring data integrity by recording changes before they are written to the database cluster storage.",
+    "text": "Write-ahead logging (WAL) ensures durability in relational databases by appending transaction changes to disk before applying them to the actual database pages. This sequential I/O operation is significantly faster than random disk writes, preventing data loss during unexpected crashes."
+  },
+  {
+    "id": 94,
+    "type": "quiz",
+    "source_url": "https://developers.google.com/web/fundamentals/performance/http2#server-push",
+    "source_excerpt": "HTTP/2 breaks down from the strict request-response paradigm by allowing a server to send multiple responses for a single client request.",
+    "question": "How does HTTP/2 server push differ from traditional request-response cycles, and what are its caching implications?",
+    "answer": "Server push allows a server to send resources to a client before the client explicitly requests them, reducing latency by pre-populating the browser cache. However, if the resource is already in the browser cache, it can result in wasted bandwidth unless managed carefully with cache digests."
+  },
+  {
+    "id": 95,
+    "type": "fact",
+    "source_url": "https://zookeeper.apache.org/doc/current/recipes.html#sc_recipes_Locks",
+    "source_excerpt": "ZooKeeper recipes demonstrate how ephemeral nodes can be used to implement distributed locks that automatically release when the session terminates.",
+    "text": "Distributed lock managers built on systems like Apache ZooKeeper use ephemeral sequential nodes to establish strict mutual exclusion. If the client holding the lock disconnects, its ephemeral node is automatically deleted, preventing permanent deadlocks."
+  },
+  {
+    "id": 96,
+    "type": "quiz",
+    "source_url": "https://microservices.io/patterns/data/transactional-outbox.html",
+    "source_excerpt": "A service that uses a relational database writes updates and messages to the outbox table in the same local transaction to guarantee atomicity.",
+    "question": "What is the primary architectural benefit of utilizing an outbox pattern in event-driven microservices?",
+    "answer": "The outbox pattern ensures reliable message delivery by saving outgoing events to a database table within the same local transaction as the business data. A separate message relay then reads the outbox table and publishes the events to a message broker, solving the dual-write problem."
+  },
+  {
+    "id": 97,
+    "type": "fact",
+    "source_url": "https://kafka.apache.org/documentation/#intro_consumers",
+    "source_excerpt": "The consumer group membership allows scaling consumption by dividing the partitions among the consumer instances in the group.",
+    "text": "Kafka partitions scale read throughput by allowing multiple consumer instances within the same consumer group to read from distinct partitions concurrently. Each partition is strictly ordered and consumed by only one consumer at a time within that group."
+  },
+  {
+    "id": 98,
+    "type": "quiz",
+    "source_url": "https://redis.io/docs/reference/cluster-spec/#hash-slots",
+    "source_excerpt": "The Redis Cluster hash slot implementation allows adding and removing nodes in the cluster without stopping operations.",
+    "question": "Why do distributed caching layers like Redis Cluster utilize hash slots instead of direct modulo hashing on keys?",
+    "answer": "Redis Cluster uses 16,384 predefined hash slots to manage data distribution across nodes, which simplifies adding and removing cluster nodes. When scaling out, hash slots can be migrated between nodes individually without requiring a total reshuffling of all keys."
+  },
+  {
+    "id": 99,
+    "type": "fact",
+    "source_url": "https://www.nginx.com/resources/glossary/layer-4-load-balancing/",
+    "source_excerpt": "Layer 4 load balancing makes routing decisions based on data from network and transport layer protocols, resulting in high speed and efficiency.",
+    "text": "Layer 4 load balancers operate at the transport layer, routing TCP or UDP packets based on IP addresses and ports without inspecting the application payload. This lack of packet payload inspection enables extremely high throughput and low CPU overhead."
+  },
+  {
+    "id": 100,
+    "type": "quiz",
+    "source_url": "https://martin.kleppmann.com/2014/refs/data-intensive-applications.html",
+    "source_excerpt": "With asynchronous replication, if a master fails before changes propagate, writes can be lost, and readers can experience inconsistent stale states.",
+    "question": "What is the primary limitation of using read-replicas with asynchronous replication in a distributed database?",
+    "answer": "Asynchronous replication introduces replication lag, meaning clients reading from a replica might temporarily see stale data or experience anomalies like 'read-your-own-writes' violations."
+  },
+  {
+    "id": 101,
+    "type": "fact",
+    "source_url": "https://www.cloudfoundry.org/blog/client-side-vs-server-side-load-balancing/",
+    "source_excerpt": "Client-side load balancing puts the responsibility of selecting service instances on the client by utilizing service registry lookups.",
+    "text": "Client-side load balancing delegates routing decisions directly to the client application, which queries a service discovery registry to fetch available backend instances. This architectural pattern eliminates the centralized bottleneck and single point of failure inherent in traditional hardware load balancers."
+  },
+  {
+    "id": 102,
+    "type": "quiz",
+    "source_url": "https://www.cloudflare.com/learning/cdn/what-is-anycast/",
+    "source_excerpt": "Anycast routing enables a single IP address to be shared across many servers worldwide, ensuring traffic is routed to the closest available node.",
+    "question": "How do Content Delivery Networks (CDNs) leverage Anycast DNS routing to optimize global user latency?",
+    "answer": "Anycast allows multiple globally distributed servers to advertise the exact same IP address, causing BGP routing protocols to automatically guide client requests to the topologically nearest data center. This minimizes network hops and reduces Time to First Byte (TTFB)."
   }
 ]
