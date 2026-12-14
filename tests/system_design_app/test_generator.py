@@ -1,6 +1,7 @@
 import json
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from google.genai import errors
 
@@ -39,7 +40,10 @@ class _FakeModels:
         item = self._script.pop(0) if self._script else VALID
         if isinstance(item, Exception):
             raise item
-        return SimpleNamespace(text=item)
+        reason = SimpleNamespace(name="STOP" if item == VALID else "MAX_TOKENS")
+        return SimpleNamespace(
+            text=item, candidates=[SimpleNamespace(finish_reason=reason)]
+        )
 
 
 class _FakeClient:
@@ -100,22 +104,109 @@ def test_generate_entries_skips_malformed_items(monkeypatch):
     assert len(entries) == 1 and entries[0].text == "ok"
 
 
-def test_generate_entries_invalid_json_raises(monkeypatch):
-    _patch_client(monkeypatch, _FakeModels(["not json"]))
-    with pytest.raises(GenerationError):
-        _gen()
+# A reply cut off mid-string, as on 13 Dec 2026: starts like JSON, does not parse.
+TRUNCATED = VALID[:60]
+UNUSABLE = [
+    pytest.param(TRUNCATED, id="invalid-json"),
+    pytest.param(json.dumps({"a": 1}), id="not-a-list"),
+    pytest.param(json.dumps([{"type": "fact"}]), id="no-valid-entries"),
+    pytest.param(json.dumps(["just a string"]), id="items-not-objects"),
+    pytest.param("", id="empty"),
+]
 
 
-def test_generate_entries_non_list_json_raises(monkeypatch):
-    _patch_client(monkeypatch, _FakeModels([json.dumps({"a": 1})]))
-    with pytest.raises(GenerationError):
-        _gen()
+@pytest.mark.parametrize("bad", UNUSABLE)
+def test_unusable_reply_is_retried_on_the_same_model(monkeypatch, bad):
+    slept: list[float] = []
+    models = _FakeModels([bad, VALID])
+    _patch_client(monkeypatch, models)
+
+    entries = _gen(sleep=slept.append)
+
+    assert [e.id for e in entries] == [10, 11]
+    assert models.calls == ["gemini-flash-latest"] * 2
+    assert slept == [10.0]
 
 
-def test_all_malformed_raises(monkeypatch):
-    _patch_client(monkeypatch, _FakeModels([json.dumps([{"type": "fact"}])]))
-    with pytest.raises(GenerationError):
-        _gen()
+def test_unusable_replies_fall_back_to_second_model(monkeypatch):
+    models = _FakeModels([TRUNCATED] * 3 + [VALID])
+    _patch_client(monkeypatch, models)
+
+    entries = _gen(max_attempts=3)
+
+    assert len(entries) == 2
+    assert models.calls == ["gemini-flash-latest"] * 3 + ["gemini-flash-lite-latest"]
+
+
+@pytest.mark.parametrize("bad", UNUSABLE)
+def test_unusable_reply_from_every_model_raises(monkeypatch, bad):
+    models = _FakeModels([bad] * 6)
+    _patch_client(monkeypatch, models)
+
+    with pytest.raises(GenerationError) as exc:
+        _gen(max_attempts=3)
+
+    assert len(models.calls) == 6
+    assert "every model" in str(exc.value)
+
+
+def test_invalid_json_error_says_where_it_broke(monkeypatch, caplog):
+    _patch_client(monkeypatch, _FakeModels([TRUNCATED] * 2))
+
+    with caplog.at_level("WARNING"), pytest.raises(GenerationError) as exc:
+        _gen(max_attempts=1)
+
+    assert "invalid JSON" in str(exc.value) and "finish_reason=MAX_TOKENS" in str(
+        exc.value
+    )
+    # The log carries the text around the failure, not just the healthy start.
+    assert TRUNCATED[-20:] in caplog.text
+
+
+def test_timeout_is_retried_then_falls_back(monkeypatch):
+    models = _FakeModels([httpx.ReadTimeout("timed out")] * 3 + [VALID])
+    _patch_client(monkeypatch, models)
+
+    entries = _gen(max_attempts=3)
+
+    assert len(entries) == 2
+    assert models.calls == ["gemini-flash-latest"] * 3 + ["gemini-flash-lite-latest"]
+
+
+def _fact(text: str, excerpt: str = "excerpt") -> dict:
+    return {
+        "type": "fact",
+        "text": text,
+        "source_url": "https://example.com",
+        "source_excerpt": excerpt,
+    }
+
+
+def test_runaway_field_is_skipped_and_the_rest_kept(monkeypatch):
+    runaway = _fact("ok", excerpt="word " * 1000)
+    _patch_client(monkeypatch, _FakeModels([json.dumps([runaway, _fact("kept")])]))
+
+    entries = _gen()
+
+    assert [e.text for e in entries] == ["kept"]
+
+
+def test_reply_that_is_only_a_runaway_entry_is_retried(monkeypatch):
+    runaway = json.dumps([_fact("ok", excerpt="word " * 1000)])
+    models = _FakeModels([runaway, VALID])
+    _patch_client(monkeypatch, models)
+
+    entries = _gen()
+
+    assert len(entries) == 2
+    assert models.calls == ["gemini-flash-latest"] * 2
+
+
+def test_field_at_the_length_limit_is_accepted(monkeypatch):
+    longest = _fact("x" * generator.MAX_FIELD_CHARS)
+    _patch_client(monkeypatch, _FakeModels([json.dumps([longest])]))
+
+    assert len(_gen()) == 1
 
 
 def test_retries_transient_503_then_succeeds(monkeypatch):
