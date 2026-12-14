@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,6 +35,21 @@ class Config:
     gemini_api_key: str | None
     gemini_model: str = DEFAULT_GEMINI_MODEL
     gemini_fallback_model: str | None = DEFAULT_GEMINI_FALLBACK_MODEL
+    # Asia/Singapore wall-clock time before which a run stands down. None
+    # (the default) means any time, which is what a manual run wants.
+    send_not_before: dt.time | None = None
+
+
+def _parse_send_not_before(raw: str) -> dt.time | None:
+    if not raw:
+        return None
+    try:
+        hour, minute = raw.split(":")
+        return dt.time(int(hour), int(minute))
+    except ValueError as exc:
+        raise ConfigError(
+            f"SEND_NOT_BEFORE must be HH:MM (24-hour, Singapore time), got {raw!r}"
+        ) from exc
 
 
 def load_config(env_file: Path | None = None) -> Config:
@@ -60,4 +76,7 @@ def load_config(env_file: Path | None = None) -> Config:
         gemini_api_key=api_key,
         gemini_model=model,
         gemini_fallback_model=fallback or None,
+        send_not_before=_parse_send_not_before(
+            os.environ.get("SEND_NOT_BEFORE", "").strip()
+        ),
     )

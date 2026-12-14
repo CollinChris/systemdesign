@@ -44,7 +44,9 @@ uv run system-design-app
 Sends one notification and exits. A second run on the same Singapore date
 does nothing (the date is recorded in `data/state.json`), which is what lets
 an external cron and GitHub's own schedule both trigger the workflow without
-double-sending; pass `--force` to send anyway. Each send picks a different
+double-sending. If `SEND_NOT_BEFORE` is set (`HH:MM`, Singapore time), a run
+earlier in the day than that also does nothing. Pass `--force` to send
+anyway. Each send picks a different
 unsent entry; once every entry has been sent, the pool reshuffles and cycles
 again.
 
@@ -78,7 +80,15 @@ history) and `data/content_bank.json` (grows via the optional Gemini
 top-up) are committed back to the repo by the workflow after each run —
 that's why `data/state.json` is tracked in git rather than ignored.
 
-To change the time: edit the `cron` line in the workflow file. GitHub
+GitHub's `schedule` trigger often fires hours late, sometimes past midnight
+in Singapore. The workflow therefore sets `SEND_NOT_BEFORE: "12:55"`, so a
+run that arrives overnight stands down instead of delivering the next day's
+entry at 3am. For delivery at 13:00 sharp, have an external cron service
+call the workflow's `workflow_dispatch` trigger at 05:00 UTC; the schedule
+then acts as a same-day fallback.
+
+To change the time: edit the `cron` line and `SEND_NOT_BEFORE` in the
+workflow file (and the external cron, if you use one). GitHub
 Actions schedules are always UTC and don't observe daylight saving, so
 recompute the UTC offset if your local time zone does.
 

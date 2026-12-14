@@ -5,6 +5,11 @@ name: Daily System Design Notification
 # schedule below is the fallback. The app records the Singapore date of each
 # send in data/state.json and exits quietly if today's already went out, so
 # both firing is harmless.
+#
+# "Hours late" can mean past midnight in Singapore (most days in Dec 2026),
+# which used to deliver the next day's entry at 3 or 4am. SEND_NOT_BEFORE below
+# makes any run earlier in the Singapore day than that stand down, so the
+# schedule is only a fallback for the same afternoon and evening.
 on:
   schedule:
     # 05:00 UTC = 13:00 (1pm) Asia/Singapore, no DST to account for.
@@ -30,6 +35,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Singapore time, HH:MM. Five minutes of slack before the 13:00
+          # trigger; change it together with the cron line above.
+          SEND_NOT_BEFORE: "12:55"
         run: uv run system-design-app
 
       - name: Persist content bank and send history

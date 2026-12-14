@@ -2,15 +2,21 @@
 
 Order of operations, and why:
 
-1. Once-a-day guard. Two triggers fire daily (an external cron at 05:00 UTC
-   and GitHub's own schedule, which lands hours late). Whichever runs first
-   sends; the second sees today's date in state.json and exits quietly. Pass
-   --force to override when testing.
-2. Top-up BEFORE the pool reset. Unsent entries are counted before any
+1. Not-before guard. GitHub's own schedule lands hours late, and from
+   1 Dec 2026 it was often more than 11 hours late: past midnight in
+   Singapore, where it found nothing sent "today" and delivered the entry at
+   3 or 4am, leaving the 13:00 trigger nothing to do. With SEND_NOT_BEFORE
+   set (the workflow sets it), a run earlier in the Singapore day than that
+   exits quietly.
+2. Once-a-day guard. Two triggers fire daily (an external cron at 05:00 UTC
+   and GitHub's schedule). Whichever runs first inside the window sends; the
+   second sees today's date in state.json and exits quietly.
+   --force overrides both guards when testing.
+3. Top-up BEFORE the pool reset. Unsent entries are counted before any
    reshuffle, so generation triggers as stock falls, not only on the one or
    two runs per cycle where the old code happened to look.
-3. Send today's entry, save state.
-4. If generation failed, send a short Telegram note and exit non-zero so the
+4. Send today's entry, save state.
+5. If generation failed, send a short Telegram note and exit non-zero so the
    Actions run is red instead of silently green.
 """
 
@@ -50,8 +56,8 @@ logger = logging.getLogger(__name__)
 SG_TZ = ZoneInfo("Asia/Singapore")
 
 
-def today_sg() -> dt.date:
-    return dt.datetime.now(tz=SG_TZ).date()
+def now_sg() -> dt.datetime:
+    return dt.datetime.now(tz=SG_TZ)
 
 
 def get_unsent(
@@ -75,7 +81,20 @@ def generation_failure_note(exc: Exception, unsent_left: int) -> str:
 
 def run(force: bool = False) -> None:
     cfg = load_config()
-    today = today_sg()
+    now = now_sg()
+    today = now.date()
+
+    if (
+        not force
+        and cfg.send_not_before is not None
+        and now.time() < cfg.send_not_before
+    ):
+        logger.info(
+            "it is %s in Singapore, before the %s send time; nothing to do",
+            now.strftime("%H:%M"),
+            cfg.send_not_before.strftime("%H:%M"),
+        )
+        return
 
     if not force and load_last_sent_date(STATE_PATH) == today:
         logger.info("already sent today (%s); nothing to do", today)
@@ -137,7 +156,8 @@ def main() -> None:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="send even if an entry already went out today",
+        help="send even if one already went out today or it is before "
+        "SEND_NOT_BEFORE",
     )
     args = parser.parse_args()
     try:

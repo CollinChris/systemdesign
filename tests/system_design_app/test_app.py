@@ -22,6 +22,12 @@ FACT_2 = Entry(
     text="another fact",
 )
 TODAY = dt.date(2026, 9, 16)
+ONE_PM = dt.time(13, 0)
+NOT_BEFORE = dt.time(12, 55)
+
+
+def _at(time: dt.time) -> dt.datetime:
+    return dt.datetime.combine(TODAY, time, tzinfo=app.SG_TZ)
 
 
 def test_get_unsent_filters_sent_ids():
@@ -38,22 +44,34 @@ def test_get_unsent_reshuffles_when_pool_exhausted():
     assert sent_ids == set()
 
 
-def _no_op_config(gemini_api_key=None):
+def _no_op_config(gemini_api_key=None, send_not_before=None):
     return Config(
         telegram_bot_token="TOKEN",
         telegram_chat_id="123",
         gemini_api_key=gemini_api_key,
+        send_not_before=send_not_before,
     )
 
 
-def _wire(monkeypatch, *, bank, sent_ids=None, last_sent=None, gemini_key=None):
+def _wire(
+    monkeypatch,
+    *,
+    bank,
+    sent_ids=None,
+    last_sent=None,
+    gemini_key=None,
+    clock=ONE_PM,
+    not_before=None,
+):
     """Patch every side effect; return dicts that record what happened."""
     sent_ids = set(sent_ids or ())
     sent: list[str] = []
     saved_state: dict = {}
     saved_bank: dict = {}
-    monkeypatch.setattr(app, "load_config", lambda: _no_op_config(gemini_key))
-    monkeypatch.setattr(app, "today_sg", lambda: TODAY)
+    monkeypatch.setattr(
+        app, "load_config", lambda: _no_op_config(gemini_key, not_before)
+    )
+    monkeypatch.setattr(app, "now_sg", lambda: _at(clock))
     monkeypatch.setattr(app, "load_bank", lambda path: list(bank))
     monkeypatch.setattr(app, "load_state", lambda path: set(sent_ids))
     monkeypatch.setattr(app, "load_last_sent_date", lambda path: last_sent)
@@ -92,6 +110,66 @@ def test_run_skips_when_already_sent_today(monkeypatch):
 
 def test_force_overrides_the_once_a_day_guard(monkeypatch):
     sent, _, _ = _wire(monkeypatch, bank=[FACT], last_sent=TODAY)
+
+    app.run(force=True)
+
+    assert len(sent) == 1
+
+
+def test_overnight_run_stands_down_without_sending_or_generating(monkeypatch):
+    """The 14 Dec 2026 case: the late schedule run lands at 03:44 Singapore
+    time, nothing has been sent "today" yet, and stock is low."""
+    yesterday = TODAY - dt.timedelta(days=1)
+    sent, saved_state, _ = _wire(
+        monkeypatch,
+        bank=[FACT],
+        last_sent=yesterday,
+        gemini_key="sk-test",
+        clock=dt.time(3, 44),
+        not_before=NOT_BEFORE,
+    )
+    monkeypatch.setattr(
+        app, "generate_entries", lambda **kw: pytest.fail("should not generate")
+    )
+
+    app.run()
+
+    assert sent == [] and saved_state == {}
+
+
+@pytest.mark.parametrize("clock", [NOT_BEFORE, ONE_PM, dt.time(23, 59)])
+def test_run_sends_from_the_not_before_time_until_midnight(monkeypatch, clock):
+    sent, saved_state, _ = _wire(
+        monkeypatch, bank=[FACT], clock=clock, not_before=NOT_BEFORE
+    )
+
+    app.run()
+
+    assert len(sent) == 1 and saved_state["last_sent_date"] == TODAY
+
+
+def test_run_just_before_the_not_before_time_stands_down(monkeypatch):
+    sent, _, _ = _wire(
+        monkeypatch, bank=[FACT], clock=dt.time(12, 54), not_before=NOT_BEFORE
+    )
+
+    app.run()
+
+    assert sent == []
+
+
+def test_no_not_before_time_means_any_hour_sends(monkeypatch):
+    sent, _, _ = _wire(monkeypatch, bank=[FACT], clock=dt.time(3, 44))
+
+    app.run()
+
+    assert len(sent) == 1
+
+
+def test_force_overrides_the_not_before_time(monkeypatch):
+    sent, _, _ = _wire(
+        monkeypatch, bank=[FACT], clock=dt.time(3, 44), not_before=NOT_BEFORE
+    )
 
     app.run(force=True)
 
