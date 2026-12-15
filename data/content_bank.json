@@ -762,5 +762,80 @@
     "source_excerpt": "Anycast routing enables a single IP address to be shared across many servers worldwide, ensuring traffic is routed to the closest available node.",
     "question": "How do Content Delivery Networks (CDNs) leverage Anycast DNS routing to optimize global user latency?",
     "answer": "Anycast allows multiple globally distributed servers to advertise the exact same IP address, causing BGP routing protocols to automatically guide client requests to the topologically nearest data center. This minimizes network hops and reduces Time to First Byte (TTFB)."
+  },
+  {
+    "id": 103,
+    "type": "fact",
+    "source_url": "https://raft.github.io/raft.pdf",
+    "source_excerpt": "Raft separates consensus by first electing a leading server, giving the leader complete responsibility for managing log replication.",
+    "text": "The Raft consensus algorithm decomposes consensus into three distinct sub-problems: leader election, log replication, and safety. By strictly enforcing that logs only flow from the elected leader to followers, Raft simplifies state machine replication compared to Paxos."
+  },
+  {
+    "id": 104,
+    "type": "quiz",
+    "source_url": "https://www.allthingsdistributed.com/2008/12/eventually_consistent.html",
+    "source_excerpt": "Eventual consistency is a variant of weak consistency where storage systems guarantee that if no new updates are made, eventually all accesses will return the last updated value.",
+    "question": "What is the primary architectural trade-off of using eventual consistency in a globally distributed database?",
+    "answer": "Eventual consistency maximizes write availability and minimizes latency by allowing replicas to diverge temporarily, but it requires handling anomalies like read-your-writes violations and conflicting concurrent updates using conflict resolution strategies."
+  },
+  {
+    "id": 105,
+    "type": "fact",
+    "source_url": "https://www.enterpriseintegrationpatterns.com/patterns/messaging/PointToPointChannel.html",
+    "source_excerpt": "Directory-based routing maintains a central registry that maps identifiers to specific physical nodes, enabling dynamic reallocation of resources.",
+    "text": "Database sharding using directory-based routing introduces a lookup service to locate the correct shard for a given key, decoupling shard mapping from the application logic. However, this lookup service becomes a critical path dependency and potential single point of failure."
+  },
+  {
+    "id": 106,
+    "type": "quiz",
+    "source_url": "https://www.cloudflare.com/learning/cdn/what-is-dynamic-content-acceleration/",
+    "source_excerpt": "Dynamic content acceleration uses optimized routing and connection pooling to speed up the delivery of non-cacheable web content.",
+    "question": "How does dynamic content acceleration (DCA) in modern CDNs differ from traditional static caching?",
+    "answer": "While traditional CDNs only cache static assets like images, DCA optimizes dynamic routing by maintaining persistent, pre-warmed TCP connections between edge servers and the origin, and utilizing route optimization algorithms to bypass public internet congestion."
+  },
+  {
+    "id": 107,
+    "type": "fact",
+    "source_url": "https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html",
+    "source_excerpt": "Vector clocks help determine whether two updates happened concurrently or if one causally preceded the other in decentralized datastores.",
+    "text": "Vector clocks are used in distributed systems to capture causality between events without relying on synchronized physical clocks. Each node maintains a vector of logical clocks, incrementing its own entry upon an internal event or message dispatch."
+  },
+  {
+    "id": 108,
+    "type": "quiz",
+    "source_url": "https://www.cockroachlabs.com/blog/multi-raft/",
+    "source_excerpt": "Multi-raft groups data into ranges, allowing different sets of nodes to manage consensus for different key ranges independently.",
+    "question": "What is the main advantage of using a multi-raft architecture in large-scale distributed key-value stores like CockroachDB or TiKV?",
+    "answer": "Instead of running a single consensus group across the entire cluster\u2014which creates a massive bottleneck\u2014multi-raft partitions the data into distinct ranges, each managed by its own independent Raft consensus group to parallelize writes and leader elections."
+  },
+  {
+    "id": 109,
+    "type": "fact",
+    "source_url": "https://www.cs.umb.edu/~poneil/lsmtree.pdf",
+    "source_excerpt": "Log-Structured Merge-trees provide high insert throughput at the cost of background compaction cycles that rewrite data sequentially across disk tiers.",
+    "text": "Write amplification in LSM-tree based storage engines (like RocksDB or Cassandra) occurs because data is sequentially written to memtables and later flushed and compacted across multiple disk levels, causing the same data to be rewritten multiple times."
+  },
+  {
+    "id": 110,
+    "type": "quiz",
+    "source_url": "https://kafka.apache.org/documentation/#semantics",
+    "source_excerpt": "Idempotent producers in Kafka ensure that re-sent messages due to network errors are written to the log exactly once by assigning sequence numbers.",
+    "question": "How does a distributed message queue implement message deduplication at scale?",
+    "answer": "Brokers typically assign unique message IDs or idempotency keys combined with tracking windows or persistent state tables to filter out duplicate deliveries caused by producer retries or network partitions."
+  },
+  {
+    "id": 111,
+    "type": "fact",
+    "source_url": "https://www.rfc-editor.org/rfc/rfc9000.html",
+    "source_excerpt": "QUIC is a transport protocol that provides multiplexed connections over UDP, preventing packet loss on one stream from blocking other streams.",
+    "text": "HTTP/3 replaces TCP with QUIC, a transport protocol built on top of UDP. By handling connection migration via connection IDs and eliminating head-of-line blocking at the transport layer, QUIC improves performance in mobile and unstable network environments."
+  },
+  {
+    "id": 112,
+    "type": "quiz",
+    "source_url": "https://pdos.csail.mit.edu/6.824/notes/l-raft2.txt",
+    "source_excerpt": "Lease mechanisms prevent split-brain reads by giving the leader a temporal validity window during which it safely serves queries without consensus checks.",
+    "question": "Why is leader lease optimization crucial for high-throughput distributed transactional databases?",
+    "answer": "Leader leases grant the elected leader a timed guarantee that no other leader can be elected, allowing it to serve read requests locally without performing expensive quorum round-trips for every single read operation."
   }
 ]
