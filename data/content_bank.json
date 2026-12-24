@@ -837,5 +837,80 @@
     "source_excerpt": "Lease mechanisms prevent split-brain reads by giving the leader a temporal validity window during which it safely serves queries without consensus checks.",
     "question": "Why is leader lease optimization crucial for high-throughput distributed transactional databases?",
     "answer": "Leader leases grant the elected leader a timed guarantee that no other leader can be elected, allowing it to serve read requests locally without performing expensive quorum round-trips for every single read operation."
+  },
+  {
+    "id": 113,
+    "type": "fact",
+    "source_url": "https://cassandra.apache.org/_/blog/2021/04/20/bloom-filters/",
+    "source_excerpt": "Apache Cassandra utilizes Bloom filters on a per-SSTable basis to quickly determine if a specific partition key might exist in that file before performing disk I/O.",
+    "text": "Bloom filters are space-efficient probabilistic data structures used to test whether an element is a member of a set, allowing for false positives but zero false negatives. They are frequently employed in distributed storage systems like Cassandra and Bigtable to avoid costly disk reads for non-existent keys."
+  },
+  {
+    "id": 114,
+    "type": "quiz",
+    "source_url": "https://stripe.com/blog/rate-limiters",
+    "source_excerpt": "Stripe discusses how rate limiters must balance strict request throttling with the flexibility to accommodate short bursts of legitimate client traffic using token buckets.",
+    "question": "What is the primary purpose of utilizing a token bucket algorithm over a leaky bucket algorithm in API rate limiting?",
+    "answer": "The token bucket algorithm allows for bursts of traffic up to the bucket's maximum capacity, whereas the leaky bucket algorithm strictly smooths out traffic to a constant processing rate. This makes token buckets better suited for handling typical web workloads where users experience intermittent spikes in activity."
+  },
+  {
+    "id": 115,
+    "type": "fact",
+    "source_url": "https://www.tldp.org/HOWTO/Distributed-Data-Store-HOWTO/",
+    "source_excerpt": "Consistent hashing maps nodes and data items to a pseudo-random ring space, minimizing key movement when nodes join or leave the distributed cluster.",
+    "text": "Consistent hashing eliminates the need to redistribute all keys across servers when the cluster topology changes, mapping both keys and nodes onto a circular ring. By using virtual nodes, it ensures an even distribution of data load even when individual physical servers have varying capacities."
+  },
+  {
+    "id": 116,
+    "type": "quiz",
+    "source_url": "https://www.postgresql.org/docs/current/mvcc.html",
+    "source_excerpt": "PostgreSQL uses Multi-Version Concurrency Control to ensure data consistency by maintaining multiple physical versions of a single logical row, avoiding read-write lock conflicts.",
+    "question": "How does multi-version concurrency control (MVCC) improve read scalability in relational database systems?",
+    "answer": "MVCC allows multiple transactions to read a consistent snapshot of the database without acquiring shared locks that would block concurrent write operations. By maintaining older historical versions of data rows alongside current ones, readers and writers can execute simultaneously without contention."
+  },
+  {
+    "id": 117,
+    "type": "fact",
+    "source_url": "https://kafka.apache.org/documentation/#intro_consumers",
+    "source_excerpt": "Kafka consumer groups scale message consumption by dividing partitions across multiple instances, ensuring each record is processed by a single consumer in the group.",
+    "text": "In distributed pub-sub messaging systems, consumer groups allow multiple worker instances to process messages from a shared topic in parallel. Each message is delivered to only one consumer within a specific group, enabling horizontal scaling of downstream workloads."
+  },
+  {
+    "id": 118,
+    "type": "quiz",
+    "source_url": "https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html",
+    "source_excerpt": "Optimistic offline lock prevents concurrent business transactions from conflicting by serializing validation checks at commit time rather than locking records throughout the entire session.",
+    "question": "What is the key architectural difference between optimistic concurrency control (OCC) and pessimistic locking in database design?",
+    "answer": "Pessimistic locking assumes conflicts are likely and acquires exclusive locks on data before modifications occur, whereas OCC assumes conflicts are rare and delays all lock acquisition or validation until the final commit phase. OCC maximizes throughput in read-heavy environments with low write contention."
+  },
+  {
+    "id": 119,
+    "type": "fact",
+    "source_url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead",
+    "source_excerpt": "The bulkhead pattern isolates critical services and thread pools to prevent systemic failures caused by a single failing dependency consuming all shared capacity.",
+    "text": "Bulkheading is a fault tolerance pattern that isolates elements of an application into distinct resource pools so that a failure in one service does not cascade and exhaust resources across the entire system."
+  },
+  {
+    "id": 120,
+    "type": "quiz",
+    "source_url": "https://www.w3.org/TR/trace-context/",
+    "source_excerpt": "The W3C Trace Context specification standardizes how tracing information is propagated across distributed system boundaries to correlate logs and metrics across multiple services.",
+    "question": "Why do distributed tracing systems rely on context propagation headers like W3C Trace Context across microservice boundaries?",
+    "answer": "Context propagation headers pass along unique trace identifiers and parent span IDs as HTTP or RPC metadata from one service to another. This allows distributed tracing backends to stitch asynchronous requests together into a unified end-to-end latency tree."
+  },
+  {
+    "id": 121,
+    "type": "fact",
+    "source_url": "https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html",
+    "source_excerpt": "Dynamo achieves high availability by allowing any replica to accept writes and utilizing read repair alongside sloppy quorums to reconcile inconsistent states asynchronously.",
+    "text": "Leaderless replication models, popularized by systems like Amazon's Dynamo, use sloppy quorums and hinted handoff to ensure high availability during network partitions at the expense of potential read repair overhead."
+  },
+  {
+    "id": 122,
+    "type": "quiz",
+    "source_url": "https://istio.io/latest/docs/ops/deployment/architecture/",
+    "source_excerpt": "Istio utilizes sidecar proxies deployed alongside application containers to intercept and manage all incoming and outgoing service-to-service mesh traffic transparently.",
+    "question": "What is the primary benefit of deploying a service mesh sidecar proxy pattern in a microservices architecture?",
+    "answer": "A sidecar proxy abstracts network communication concerns\u2014such as mutual TLS encryption, service discovery, retries, and circuit breaking\u2014away from the core application logic. This centralizes traffic management and observability policies without requiring code changes in individual services."
   }
 ]
